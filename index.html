@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Database Design — VanGO Passenger Transport Platform</title>
+  <meta name="description" content="Complete database design documentation for the VanGO Passenger Transport Platform: interactive ER Diagram, normalized schema (3NF), SQL scripts, and architectural design report." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="erd.css" />
+  <link rel="icon" href="data:,">
+  <script>
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  </script>
+</head>
+
+<body>
+
+  <!-- ============ HEADER ============ -->
+  <header class="erd-header">
+    <div class="erd-header-inner">
+      <div class="erd-title-group">
+        <span class="erd-eyebrow">Database Architecture</span>
+        <h1 class="erd-title">VanGO Transport Platform</h1>
+        <p class="erd-subtitle">Complete Production Database Documentation &amp; ERD</p>
+      </div>
+      <div class="erd-controls" id="erdControls">
+        <button class="erd-btn erd-btn-primary" id="resetViewBtn">Reset View</button>
+        <button class="erd-btn" id="zoomOutBtn">−</button>
+        <span class="zoom-display" id="zoomDisplay">100%</span>
+        <button class="erd-btn" id="zoomInBtn">+</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ TAB NAVIGATION ============ -->
+  <section class="erd-tab-bar">
+    <div class="erd-tab-bar-inner">
+      <button class="erd-tab active" data-tab="tab-erd">
+        <span class="erd-tab-icon">◈</span> ER Diagram
+      </button>
+      <button class="erd-tab" data-tab="tab-schema">
+        <span class="erd-tab-icon">▤</span> Normalized Schema (3NF)
+      </button>
+      <button class="erd-tab" data-tab="tab-sql">
+        <span class="erd-tab-icon">⟨/⟩</span> SQL Scripts
+      </button>
+      <button class="erd-tab" data-tab="tab-report">
+        <span class="erd-tab-icon">📄</span> System Architecture Report
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ TAB 1: ER DIAGRAM ============ -->
+  <div id="tab-erd" class="tab-content active">
+
+    <!-- STATS BAR -->
+    <section class="erd-stats-bar" id="statsBar">
+      <div class="erd-stat-card">
+        <span class="erd-stat-value" id="statEntities">20</span>
+        <span class="erd-stat-label">Entities</span>
+      </div>
+      <div class="erd-stat-card">
+        <span class="erd-stat-value" id="statRelationships">26</span>
+        <span class="erd-stat-label">Relationships</span>
+      </div>
+      <div class="erd-stat-card">
+        <span class="erd-stat-value" id="statFields">142</span>
+        <span class="erd-stat-label">Fields</span>
+      </div>
+      <div class="erd-stat-description">
+        <strong>VanGO Passenger Transport Platform ER Diagram</strong>
+        <p>This diagram represents the production database structure: multi-tenant organization &amp; branch structure, routes &amp; schedules, seat locking mechanism, passenger booking manifests, payment processing, support cases, and immutable audit logs in Supabase PostgreSQL.</p>
+      </div>
+    </section>
+
+    <!-- LEGEND BAR -->
+    <section class="erd-legend-bar">
+      <div class="erd-legend-inner">
+        <span class="legend-label">Legend</span>
+        <span class="legend-item"><span class="legend-dot legend-dot-pk"></span> Primary Key</span>
+        <span class="legend-item"><span class="legend-dot legend-dot-fk"></span> Foreign Key</span>
+        <span class="legend-item"><span class="legend-dot legend-dot-unique"></span> Unique</span>
+        <span class="legend-item"><span class="legend-required">*</span> Required</span>
+        <span class="legend-item"><span class="legend-line"></span> Relationship</span>
+      </div>
+    </section>
+
+    <!-- ERD CANVAS -->
+    <section class="erd-canvas-wrap">
+      <div class="erd-canvas" id="erdCanvas">
+        <!-- Loading overlay -->
+        <div class="erd-loading" id="erdLoading">
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <div class="erd-loading-spinner"></div>
+            <span class="erd-loading-text">Loading VanGO schema…</span>
+          </div>
+        </div>
+
+        <!-- Inner pannable/zoomable container -->
+        <div class="erd-canvas-inner" id="erdCanvasInner">
+          <!-- SVG for relationship lines -->
+          <svg class="erd-lines-svg" id="linesSvg"></svg>
+          <!-- Entity cards rendered by JS -->
+          <!-- Themes panel rendered by JS -->
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ TAB 2: NORMALIZED SCHEMA (3NF) ============ -->
+  <div id="tab-schema" class="tab-content">
+    <section class="doc-section">
+      <div class="doc-container">
+
+        <div class="doc-intro">
+          <span class="doc-badge">Third Normal Form (3NF)</span>
+          <h2 class="doc-heading">VanGO Normalized Database Schema</h2>
+          <p class="doc-subtitle">All 20 tables satisfy Third Normal Form (3NF): every non-key attribute is fully functionally dependent on its primary key with zero transitive dependencies.</p>
+        </div>
+
+        <!-- 3NF Compliance Summary -->
+        <div class="doc-card doc-card-highlight">
+          <h3>3NF Compliance Summary</h3>
+          <div class="nf-checklist">
+            <div class="nf-check"><span class="nf-check-icon">✓</span><div><strong>1NF — Atomic Attributes &amp; Unique Keys</strong><p>All attributes contain atomic values. Arrays (like <code>weekdays smallint[]</code>) are strictly scoped enum collections. Every row has a UUID primary key.</p></div></div>
+            <div class="nf-check"><span class="nf-check-icon">✓</span><div><strong>2NF — Full Functional Dependency</strong><p>All single-column UUID primary keys naturally satisfy 2NF. Composite unique constraints strictly depend on candidate keys.</p></div></div>
+            <div class="nf-check"><span class="nf-check-icon">✓</span><div><strong>3NF — Zero Transitive Dependencies</strong><p>Non-key fields depend only on the primary key. Denormalizations (like <code>audit_events</code> metadata snapshots) are intentional for compliance audit trails.</p></div></div>
+          </div>
+        </div>
+
+        <!-- 20 TABLE CARDS -->
+        
+        <!-- TABLE 1: profiles -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-green);">■</span>
+            <h3>profiles</h3>
+            <span class="schema-table-badge">7 columns</span>
+          </div>
+          <p class="schema-table-desc">User accounts for passengers, dispatchers, cashiers, admins, and superadmins. Mirrors Supabase <code>auth.users.id</code> (1:1 relationship).</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>References auth.users.id</td></tr>
+              <tr><td><code>email</code></td><td>text</td><td>—</td><td>User email address</td></tr>
+              <tr><td><code>full_name</code></td><td>text</td><td>—</td><td>Full display name</td></tr>
+              <tr><td><code>mobile_e164</code></td><td>text</td><td>—</td><td>Mobile phone in E.164 format (+63...)</td></tr>
+              <tr><td><code>avatar_path</code></td><td>text</td><td>—</td><td>Supabase storage avatar path</td></tr>
+              <tr><td><code>account_status</code></td><td>text</td><td>NOT NULL</td><td>active | suspended | closed</td></tr>
+              <tr><td><code>created_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Account creation timestamp</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → email, full_name, mobile_e164, avatar_path, account_status, created_at</code>
+          </div>
+        </div>
+
+        <!-- TABLE 2: organizations -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-purple);">◫</span>
+            <h3>organizations</h3>
+            <span class="schema-table-badge">9 columns</span>
+          </div>
+          <p class="schema-table-desc">Transport companies and bus/van operator entities (e.g., "VanGO Transport").</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique organization identifier</td></tr>
+              <tr><td><code>name</code></td><td>text</td><td>NOT NULL</td><td>Organization display name</td></tr>
+              <tr><td><code>slug</code></td><td>text</td><td>NOT NULL, UNIQUE</td><td>URL slug</td></tr>
+              <tr><td><code>legal_name</code></td><td>text</td><td>—</td><td>Registered legal entity name</td></tr>
+              <tr><td><code>support_email</code></td><td>text</td><td>—</td><td>Support email address</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>review | active | suspended | closed</td></tr>
+              <tr><td><code>timezone</code></td><td>text</td><td>NOT NULL</td><td>Timezone (default: Asia/Manila)</td></tr>
+              <tr><td><code>created_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Record creation timestamp</td></tr>
+              <tr><td><code>updated_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Record update timestamp</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → name, slug, legal_name, support_email, status, timezone, created_at</code>
+          </div>
+        </div>
+
+        <!-- TABLE 3: branches -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-blue);">▢</span>
+            <h3>branches</h3>
+            <span class="schema-table-badge">10 columns</span>
+          </div>
+          <p class="schema-table-desc">Regional branch offices and operating stations per organization.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique branch identifier</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id, NOT NULL</td><td>Parent organization</td></tr>
+              <tr><td><code>name</code></td><td>text</td><td>NOT NULL</td><td>Branch name</td></tr>
+              <tr><td><code>code</code></td><td>text</td><td>NOT NULL</td><td>Branch code (unique per organization)</td></tr>
+              <tr><td><code>address</code></td><td>text</td><td>—</td><td>Physical address</td></tr>
+              <tr><td><code>latitude</code></td><td>numeric(9,6)</td><td>—</td><td>GPS latitude coordinate</td></tr>
+              <tr><td><code>longitude</code></td><td>numeric(9,6)</td><td>—</td><td>GPS longitude coordinate</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>active | inactive | review</td></tr>
+              <tr><td><code>created_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Record creation timestamp</td></tr>
+              <tr><td><code>updated_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Record update timestamp</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → organization_id, name, code, address, latitude, longitude, status</code>
+          </div>
+        </div>
+
+        <!-- TABLE 4: memberships -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-amber);">▤</span>
+            <h3>memberships</h3>
+            <span class="schema-table-badge">10 columns</span>
+          </div>
+          <p class="schema-table-desc">Staff role assignments linking users to organizations and branches with granular RBAC scope.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique membership identifier</td></tr>
+              <tr><td><code>user_id</code></td><td>uuid</td><td>FK → profiles.id, NOT NULL</td><td>Assigned staff user</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id</td><td>Organization scope (null for superadmin)</td></tr>
+              <tr><td><code>branch_id</code></td><td>uuid</td><td>FK → branches.id</td><td>Branch scope</td></tr>
+              <tr><td><code>role</code></td><td>text</td><td>NOT NULL</td><td>superadmin | organization_admin | branch_admin | dispatcher | cashier | support | analyst</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>invited | active | suspended | expired</td></tr>
+              <tr><td><code>valid_from</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Role activation date</td></tr>
+              <tr><td><code>valid_until</code></td><td>timestamptz</td><td>—</td><td>Role expiration date</td></tr>
+              <tr><td><code>created_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Record creation timestamp</td></tr>
+              <tr><td><code>updated_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Record update timestamp</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → user_id, organization_id, branch_id, role, status, valid_from, valid_until</code>
+          </div>
+        </div>
+
+        <!-- TABLE 5: terminals -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-cyan);">⚑</span>
+            <h3>terminals</h3>
+            <span class="schema-table-badge">9 columns</span>
+          </div>
+          <p class="schema-table-desc">Physical departure and arrival terminals (e.g. Cubao, Pasay, Baguio, Clark Airport).</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique terminal identifier</td></tr>
+              <tr><td><code>name</code></td><td>text</td><td>NOT NULL</td><td>Terminal name (e.g. "Cubao Central Terminal")</td></tr>
+              <tr><td><code>city</code></td><td>text</td><td>NOT NULL</td><td>City location</td></tr>
+              <tr><td><code>province</code></td><td>text</td><td>—</td><td>Province location</td></tr>
+              <tr><td><code>address</code></td><td>text</td><td>—</td><td>Street address</td></tr>
+              <tr><td><code>latitude</code></td><td>numeric(9,6)</td><td>—</td><td>GPS latitude</td></tr>
+              <tr><td><code>longitude</code></td><td>numeric(9,6)</td><td>—</td><td>GPS longitude</td></tr>
+              <tr><td><code>is_active</code></td><td>bool</td><td>DEFAULT true</td><td>Active operational status</td></tr>
+              <tr><td><code>created_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Record creation timestamp</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → name, city, province, address, latitude, longitude, is_active</code>
+          </div>
+        </div>
+
+        <!-- TABLE 6: routes -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-emerald);">◈</span>
+            <h3>routes</h3>
+            <span class="schema-table-badge">8 columns</span>
+          </div>
+          <p class="schema-table-desc">Travel routes connecting origin and destination terminals with base fare metrics.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique route identifier</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id, NOT NULL</td><td>Route operator</td></tr>
+              <tr><td><code>origin_terminal_id</code></td><td>uuid</td><td>FK → terminals.id, NOT NULL</td><td>Origin terminal</td></tr>
+              <tr><td><code>destination_terminal_id</code></td><td>uuid</td><td>FK → terminals.id, NOT NULL</td><td>Destination terminal</td></tr>
+              <tr><td><code>typical_duration_minutes</code></td><td>integer</td><td>NOT NULL</td><td>Estimated travel time in minutes</td></tr>
+              <tr><td><code>base_fare</code></td><td>numeric(12,2)</td><td>NOT NULL</td><td>Standard base fare (₱)</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>draft | published | archived</td></tr>
+              <tr><td><code>created_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Record creation timestamp</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → organization_id, origin_terminal_id, destination_terminal_id, typical_duration_minutes, base_fare, status</code>
+          </div>
+        </div>
+
+        <!-- TABLE 7: schedule_rules -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-rose);">♡</span>
+            <h3>schedule_rules</h3>
+            <span class="schema-table-badge">11 columns</span>
+          </div>
+          <p class="schema-table-desc">Weekly recurring trip schedule templates (e.g., Every Mon/Wed/Fri at 07:00 AM).</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique schedule rule identifier</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id, NOT NULL</td><td>Operator organization</td></tr>
+              <tr><td><code>branch_id</code></td><td>uuid</td><td>FK → branches.id, NOT NULL</td><td>Managing branch</td></tr>
+              <tr><td><code>route_id</code></td><td>uuid</td><td>FK → routes.id, NOT NULL</td><td>Assigned route</td></tr>
+              <tr><td><code>weekdays</code></td><td>smallint[]</td><td>NOT NULL</td><td>Days of week array [1..7]</td></tr>
+              <tr><td><code>departure_time</code></td><td>time</td><td>NOT NULL</td><td>Scheduled departure time</td></tr>
+              <tr><td><code>effective_from</code></td><td>date</td><td>NOT NULL</td><td>Schedule start date</td></tr>
+              <tr><td><code>effective_until</code></td><td>date</td><td>—</td><td>Schedule end date</td></tr>
+              <tr><td><code>fare</code></td><td>numeric(12,2)</td><td>NOT NULL</td><td>Trip fare price (₱)</td></tr>
+              <tr><td><code>capacity</code></td><td>integer</td><td>NOT NULL</td><td>Max passenger capacity</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>draft | published | paused | archived</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → organization_id, branch_id, route_id, weekdays, departure_time, effective_from, fare, capacity</code>
+          </div>
+        </div>
+
+        <!-- TABLE 8: vehicles -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-orange);">☆</span>
+            <h3>vehicles</h3>
+            <span class="schema-table-badge">8 columns</span>
+          </div>
+          <p class="schema-table-desc">Fleet vehicles (Vans, Minibuses, Coaches) with seat layout configurations.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique vehicle identifier</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id, NOT NULL</td><td>Vehicle owner organization</td></tr>
+              <tr><td><code>branch_id</code></td><td>uuid</td><td>FK → branches.id</td><td>Assigned branch</td></tr>
+              <tr><td><code>plate_number</code></td><td>text</td><td>NOT NULL</td><td>License plate number</td></tr>
+              <tr><td><code>model</code></td><td>text</td><td>—</td><td>Vehicle model (e.g. "Toyota HiAce Commuter 2024")</td></tr>
+              <tr><td><code>seat_layout_code</code></td><td>text</td><td>NOT NULL</td><td>Seat grid code (default: 'van-15')</td></tr>
+              <tr><td><code>capacity</code></td><td>integer</td><td>NOT NULL</td><td>Total passenger seat count</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>active | maintenance | inactive | suspended</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → organization_id, branch_id, plate_number, model, seat_layout_code, capacity, status</code>
+          </div>
+        </div>
+
+        <!-- TABLE 9: drivers -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-purple);">☰</span>
+            <h3>drivers</h3>
+            <span class="schema-table-badge">8 columns</span>
+          </div>
+          <p class="schema-table-desc">Licensed professional drivers registered per branch with license verification tracking.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique driver identifier</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id, NOT NULL</td><td>Organization employer</td></tr>
+              <tr><td><code>branch_id</code></td><td>uuid</td><td>FK → branches.id</td><td>Assigned branch</td></tr>
+              <tr><td><code>full_name</code></td><td>text</td><td>NOT NULL</td><td>Driver's full name</td></tr>
+              <tr><td><code>mobile_e164</code></td><td>text</td><td>—</td><td>Mobile phone number</td></tr>
+              <tr><td><code>license_number</code></td><td>text</td><td>NOT NULL</td><td>LTO Professional License number</td></tr>
+              <tr><td><code>license_expiry</code></td><td>date</td><td>NOT NULL</td><td>License expiration date</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>active | off_duty | suspended | inactive</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → organization_id, branch_id, full_name, mobile_e164, license_number, license_expiry, status</code>
+          </div>
+        </div>
+
+        <!-- TABLE 10: trips -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-rose);">⏣</span>
+            <h3>trips</h3>
+            <span class="schema-table-badge">14 columns</span>
+          </div>
+          <p class="schema-table-desc">Active scheduled trip instances available for public passenger seat reservation.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique trip identifier</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id, NOT NULL</td><td>Operating organization</td></tr>
+              <tr><td><code>branch_id</code></td><td>uuid</td><td>FK → branches.id, NOT NULL</td><td>Dispatching branch</td></tr>
+              <tr><td><code>route_id</code></td><td>uuid</td><td>FK → routes.id, NOT NULL</td><td>Travel route</td></tr>
+              <tr><td><code>schedule_rule_id</code></td><td>uuid</td><td>FK → schedule_rules.id</td><td>Source schedule template</td></tr>
+              <tr><td><code>departure_at</code></td><td>timestamptz</td><td>NOT NULL</td><td>Scheduled departure timestamp</td></tr>
+              <tr><td><code>arrival_at</code></td><td>timestamptz</td><td>NOT NULL</td><td>Estimated arrival timestamp</td></tr>
+              <tr><td><code>capacity</code></td><td>integer</td><td>NOT NULL</td><td>Total seats available</td></tr>
+              <tr><td><code>seats_sold</code></td><td>integer</td><td>DEFAULT 0</td><td>Number of seats confirmed</td></tr>
+              <tr><td><code>fare</code></td><td>numeric(12,2)</td><td>NOT NULL</td><td>Ticket price per seat (₱)</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>scheduled | ready | boarding | departed | arrived | completed | cancelled</td></tr>
+              <tr><td><code>gate</code></td><td>text</td><td>—</td><td>Departure terminal bay/gate</td></tr>
+              <tr><td><code>inventory_version</code></td><td>bigint</td><td>DEFAULT 1</td><td>Optimistic locking version counter</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → organization_id, branch_id, route_id, departure_at, arrival_at, capacity, seats_sold, fare, status, inventory_version</code>
+          </div>
+        </div>
+
+        <!-- TABLE 11: trip_assignments -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-amber);">⟡</span>
+            <h3>trip_assignments</h3>
+            <span class="schema-table-badge">6 columns</span>
+          </div>
+          <p class="schema-table-desc">Vehicle and driver dispatch assignments per trip instance.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique assignment identifier</td></tr>
+              <tr><td><code>trip_id</code></td><td>uuid</td><td>FK → trips.id, UNIQUE</td><td>Target trip</td></tr>
+              <tr><td><code>vehicle_id</code></td><td>uuid</td><td>FK → vehicles.id, NOT NULL</td><td>Assigned vehicle</td></tr>
+              <tr><td><code>driver_id</code></td><td>uuid</td><td>FK → drivers.id, NOT NULL</td><td>Assigned driver</td></tr>
+              <tr><td><code>assigned_by</code></td><td>uuid</td><td>FK → profiles.id, NOT NULL</td><td>Dispatcher staff user</td></tr>
+              <tr><td><code>version</code></td><td>bigint</td><td>DEFAULT 1</td><td>Assignment version tracking</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → trip_id, vehicle_id, driver_id, assigned_by, version</code>
+          </div>
+        </div>
+
+        <!-- TABLE 12: trip_seats -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-cyan);">⚙</span>
+            <h3>trip_seats</h3>
+            <span class="schema-table-badge">7 columns</span>
+          </div>
+          <p class="schema-table-desc">Individual seat status grid per trip (e.g. Seat "1A", "1B", "2A").</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique trip seat identifier</td></tr>
+              <tr><td><code>trip_id</code></td><td>uuid</td><td>FK → trips.id, NOT NULL</td><td>Target trip</td></tr>
+              <tr><td><code>seat_code</code></td><td>text</td><td>NOT NULL</td><td>Seat code identifier (e.g. "1A")</td></tr>
+              <tr><td><code>seat_class</code></td><td>text</td><td>DEFAULT 'standard'</td><td>standard | premium | front</td></tr>
+              <tr><td><code>is_accessibility</code></td><td>bool</td><td>DEFAULT false</td><td>PWD / Priority accessibility seat flag</td></tr>
+              <tr><td><code>state</code></td><td>text</td><td>NOT NULL</td><td>available | blocked | sold</td></tr>
+              <tr><td><code>version</code></td><td>bigint</td><td>DEFAULT 1</td><td>Optimistic concurrence lock version</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → trip_id, seat_code, seat_class, is_accessibility, state, version</code>
+          </div>
+        </div>
+
+        <!-- TABLE 13: seat_holds -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-emerald);">⧖</span>
+            <h3>seat_holds</h3>
+            <span class="schema-table-badge">9 columns</span>
+          </div>
+          <p class="schema-table-desc">Temporary timed database holds on selected seats during checkout to prevent double-booking.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique hold identifier</td></tr>
+              <tr><td><code>hold_group</code></td><td>uuid</td><td>NOT NULL</td><td>Hold session group UUID</td></tr>
+              <tr><td><code>trip_id</code></td><td>uuid</td><td>FK → trips.id, NOT NULL</td><td>Target trip</td></tr>
+              <tr><td><code>trip_seat_id</code></td><td>uuid</td><td>FK → trip_seats.id, NOT NULL</td><td>Locked seat</td></tr>
+              <tr><td><code>user_id</code></td><td>uuid</td><td>FK → profiles.id, NOT NULL</td><td>Passenger placing hold</td></tr>
+              <tr><td><code>booking_id</code></td><td>uuid</td><td>FK → bookings.id</td><td>Associated booking once converted</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>active | released | expired | converted</td></tr>
+              <tr><td><code>expires_at</code></td><td>timestamptz</td><td>NOT NULL</td><td>Hold expiration timestamp (e.g. +10 mins)</td></tr>
+              <tr><td><code>created_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Hold creation timestamp</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → hold_group, trip_id, trip_seat_id, user_id, booking_id, status, expires_at</code>
+          </div>
+        </div>
+
+        <!-- TABLE 14: bookings -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-green);">■</span>
+            <h3>bookings</h3>
+            <span class="schema-table-badge">16 columns</span>
+          </div>
+          <p class="schema-table-desc">Passenger reservation tickets and financial booking totals.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique booking identifier</td></tr>
+              <tr><td><code>reference</code></td><td>text</td><td>NOT NULL, UNIQUE</td><td>Human-readable ticket ref (e.g. "VG-8K92A")</td></tr>
+              <tr><td><code>user_id</code></td><td>uuid</td><td>FK → profiles.id, NOT NULL</td><td>Booking passenger account</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id, NOT NULL</td><td>Operator organization</td></tr>
+              <tr><td><code>branch_id</code></td><td>uuid</td><td>FK → branches.id, NOT NULL</td><td>Managing branch</td></tr>
+              <tr><td><code>trip_id</code></td><td>uuid</td><td>FK → trips.id, NOT NULL</td><td>Booked trip</td></tr>
+              <tr><td><code>booking_status</code></td><td>text</td><td>NOT NULL</td><td>pending | confirmed | completed | cancelled | expired</td></tr>
+              <tr><td><code>payment_status</code></td><td>text</td><td>NOT NULL</td><td>unpaid | processing | paid | partially_refunded | refunded | failed</td></tr>
+              <tr><td><code>subtotal</code></td><td>numeric(12,2)</td><td>NOT NULL</td><td>Seat base fare subtotal (₱)</td></tr>
+              <tr><td><code>fees</code></td><td>numeric(12,2)</td><td>DEFAULT 0</td><td>Service fees (₱)</td></tr>
+              <tr><td><code>discount</code></td><td>numeric(12,2)</td><td>DEFAULT 0</td><td>Voucher discount applied (₱)</td></tr>
+              <tr><td><code>total</code></td><td>numeric(12,2)</td><td>NOT NULL</td><td>Final total paid (₱)</td></tr>
+              <tr><td><code>currency</code></td><td>text</td><td>DEFAULT 'PHP'</td><td>Currency code</td></tr>
+              <tr><td><code>cancelled_at</code></td><td>timestamptz</td><td>—</td><td>Cancellation timestamp</td></tr>
+              <tr><td><code>created_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Booking timestamp</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → reference, user_id, organization_id, branch_id, trip_id, booking_status, payment_status, total, created_at</code>
+          </div>
+        </div>
+
+        <!-- TABLE 15: booking_passengers -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-purple);">◫</span>
+            <h3>booking_passengers</h3>
+            <span class="schema-table-badge">8 columns</span>
+          </div>
+          <p class="schema-table-desc">Passenger details manifest record per assigned seat in a booking.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique manifest entry identifier</td></tr>
+              <tr><td><code>booking_id</code></td><td>uuid</td><td>FK → bookings.id, NOT NULL</td><td>Parent booking ticket</td></tr>
+              <tr><td><code>trip_id</code></td><td>uuid</td><td>FK → trips.id, NOT NULL</td><td>Target trip</td></tr>
+              <tr><td><code>full_name</code></td><td>text</td><td>NOT NULL</td><td>Passenger full name</td></tr>
+              <tr><td><code>mobile_e164</code></td><td>text</td><td>—</td><td>Contact mobile number</td></tr>
+              <tr><td><code>age</code></td><td>smallint</td><td>—</td><td>Passenger age</td></tr>
+              <tr><td><code>seat_code</code></td><td>text</td><td>NOT NULL</td><td>Reserved seat code (e.g. "1A")</td></tr>
+              <tr><td><code>eligibility_type</code></td><td>text</td><td>—</td><td>pwd | senior | student discount eligibility</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → booking_id, trip_id, full_name, mobile_e164, age, seat_code, eligibility_type</code>
+          </div>
+        </div>
+
+        <!-- TABLE 16: promotions -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-blue);">▢</span>
+            <h3>promotions</h3>
+            <span class="schema-table-badge">14 columns</span>
+          </div>
+          <p class="schema-table-desc">Vouchers and promotional discount codes for passenger booking checkout.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique promotion identifier</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id</td><td>Issuer organization</td></tr>
+              <tr><td><code>branch_id</code></td><td>uuid</td><td>FK → branches.id</td><td>Issuer branch</td></tr>
+              <tr><td><code>code</code></td><td>text</td><td>NOT NULL</td><td>Promo code string (e.g. "SUMMERPROMO")</td></tr>
+              <tr><td><code>title</code></td><td>text</td><td>NOT NULL</td><td>Promo title description</td></tr>
+              <tr><td><code>discount_type</code></td><td>text</td><td>NOT NULL</td><td>fixed | percent</td></tr>
+              <tr><td><code>discount_value</code></td><td>numeric(12,2)</td><td>NOT NULL</td><td>Discount amount or percentage</td></tr>
+              <tr><td><code>starts_at</code></td><td>timestamptz</td><td>NOT NULL</td><td>Promotion start date</td></tr>
+              <tr><td><code>ends_at</code></td><td>timestamptz</td><td>NOT NULL</td><td>Promotion end date</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>draft | live | paused | ended</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → code, title, discount_type, discount_value, starts_at, ends_at, status</code>
+          </div>
+        </div>
+
+        <!-- TABLE 17: payment_intents -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-amber);">▤</span>
+            <h3>payment_intents</h3>
+            <span class="schema-table-badge">11 columns</span>
+          </div>
+          <p class="schema-table-desc">Mock payment checkout intents and idempotent transaction records.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique payment intent identifier</td></tr>
+              <tr><td><code>booking_id</code></td><td>uuid</td><td>FK → bookings.id, NOT NULL</td><td>Associated booking</td></tr>
+              <tr><td><code>provider</code></td><td>text</td><td>DEFAULT 'mock'</td><td>Payment provider (mock simulation)</td></tr>
+              <tr><td><code>method</code></td><td>text</td><td>DEFAULT 'mock_payment'</td><td>Payment method</td></tr>
+              <tr><td><code>amount</code></td><td>numeric(12,2)</td><td>NOT NULL</td><td>Transaction amount (₱)</td></tr>
+              <tr><td><code>currency</code></td><td>text</td><td>DEFAULT 'PHP'</td><td>Currency code</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>created | requires_action | processing | succeeded | failed | cancelled</td></tr>
+              <tr><td><code>idempotency_key</code></td><td>text</td><td>NOT NULL, UNIQUE</td><td>Idempotent request key</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → booking_id, amount, status, idempotency_key, created_at</code>
+          </div>
+        </div>
+
+        <!-- TABLE 18: refunds -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-emerald);">◈</span>
+            <h3>refunds</h3>
+            <span class="schema-table-badge">10 columns</span>
+          </div>
+          <p class="schema-table-desc">Passenger refund requests, admin approvals, and mock refund processing logs.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique refund identifier</td></tr>
+              <tr><td><code>booking_id</code></td><td>uuid</td><td>FK → bookings.id, NOT NULL</td><td>Target booking</td></tr>
+              <tr><td><code>payment_intent_id</code></td><td>uuid</td><td>FK → payment_intents.id, NOT NULL</td><td>Original payment transaction</td></tr>
+              <tr><td><code>amount</code></td><td>numeric(12,2)</td><td>NOT NULL</td><td>Refund amount (₱)</td></tr>
+              <tr><td><code>reason</code></td><td>text</td><td>NOT NULL</td><td>Refund reason</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>requested | approved | processing | succeeded | failed | rejected</td></tr>
+              <tr><td><code>requested_by</code></td><td>uuid</td><td>FK → profiles.id, NOT NULL</td><td>User requesting refund</td></tr>
+              <tr><td><code>approved_by</code></td><td>uuid</td><td>FK → profiles.id</td><td>Admin approving refund</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → booking_id, payment_intent_id, amount, reason, status, requested_by, approved_by</code>
+          </div>
+        </div>
+
+        <!-- TABLE 19: support_cases -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-rose);">♡</span>
+            <h3>support_cases</h3>
+            <span class="schema-table-badge">15 columns</span>
+          </div>
+          <p class="schema-table-desc">Helpdesk cases and customer support tickets for passenger inquiries and dispute resolution.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>uuid</td><td>PK, NOT NULL</td><td>Unique support case identifier</td></tr>
+              <tr><td><code>case_number</code></td><td>text</td><td>NOT NULL, UNIQUE</td><td>Case ticket number (e.g. "CAS-9021")</td></tr>
+              <tr><td><code>requester_id</code></td><td>uuid</td><td>FK → profiles.id, NOT NULL</td><td>Passenger or staff requester</td></tr>
+              <tr><td><code>booking_id</code></td><td>uuid</td><td>FK → bookings.id</td><td>Related booking ticket</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id</td><td>Assigned organization</td></tr>
+              <tr><td><code>branch_id</code></td><td>uuid</td><td>FK → branches.id</td><td>Assigned branch</td></tr>
+              <tr><td><code>assigned_to</code></td><td>uuid</td><td>FK → profiles.id</td><td>Support staff agent assigned</td></tr>
+              <tr><td><code>subject</code></td><td>text</td><td>NOT NULL</td><td>Case subject headline</td></tr>
+              <tr><td><code>priority</code></td><td>text</td><td>NOT NULL</td><td>low | normal | high | urgent</td></tr>
+              <tr><td><code>status</code></td><td>text</td><td>NOT NULL</td><td>new | open | waiting_customer | waiting_internal | resolved | closed</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → case_number, requester_id, booking_id, subject, priority, status</code>
+          </div>
+        </div>
+
+        <!-- TABLE 20: audit_events -->
+        <div class="doc-card">
+          <div class="schema-table-header">
+            <span class="schema-table-icon" style="color:var(--accent-orange);">☆</span>
+            <h3>audit_events</h3>
+            <span class="schema-table-badge">10 columns</span>
+          </div>
+          <p class="schema-table-desc">Immutable system-wide compliance audit log trail for security and regulatory auditing.</p>
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>bigint</td><td>PK, IDENTITY</td><td>Autoincrement audit log ID</td></tr>
+              <tr><td><code>actor_id</code></td><td>uuid</td><td>FK → profiles.id</td><td>User executing action</td></tr>
+              <tr><td><code>organization_id</code></td><td>uuid</td><td>FK → organizations.id</td><td>Organization scope</td></tr>
+              <tr><td><code>branch_id</code></td><td>uuid</td><td>FK → branches.id</td><td>Branch scope</td></tr>
+              <tr><td><code>entity_type</code></td><td>text</td><td>NOT NULL</td><td>Target entity (e.g. "booking", "membership")</td></tr>
+              <tr><td><code>entity_id</code></td><td>text</td><td>NOT NULL</td><td>Target record ID</td></tr>
+              <tr><td><code>action</code></td><td>text</td><td>NOT NULL</td><td>Action code (e.g. "booking.create", "role.grant")</td></tr>
+              <tr><td><code>reason</code></td><td>text</td><td>—</td><td>Contextual audit reason</td></tr>
+              <tr><td><code>metadata</code></td><td>jsonb</td><td>DEFAULT '{}'</td><td>JSON payload snapshot</td></tr>
+              <tr><td><code>created_at</code></td><td>timestamptz</td><td>DEFAULT now()</td><td>Audit timestamp</td></tr>
+            </tbody>
+          </table>
+          <div class="fd-block">
+            <strong>Functional Dependencies:</strong>
+            <code>id → actor_id, organization_id, branch_id, entity_type, entity_id, action, metadata, created_at</code>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ TAB 3: SQL SCRIPTS ============ -->
+  <div id="tab-sql" class="tab-content">
+    <section class="doc-section">
+      <div class="doc-container">
+
+        <div class="doc-intro">
+          <span class="doc-badge">Production SQL Scripts</span>
+          <h2 class="doc-heading">Data Definition &amp; Manipulation</h2>
+          <p class="doc-subtitle">Authentic DDL script from <code>supabase/vango_full_schema.sql</code> creating tables, keys, triggers, and indices, plus real DML operational queries.</p>
+        </div>
+
+        <!-- DDL SECTION -->
+        <div class="doc-card">
+          <h3>📦 Data Definition Language (DDL) — VanGO Schema</h3>
+          <p class="schema-table-desc">Production SQL script for PostgreSQL 15+ / Supabase database bootstrap.</p>
+          <pre class="sql-block"><code>-- ================================================
+-- VanGO Passenger Transport Platform — DDL Script
+-- Target: PostgreSQL 15+ / Supabase SQL Editor
+-- ================================================
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- 1. profiles
+CREATE TABLE public.profiles (
+  id           UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email        TEXT,
+  full_name    TEXT,
+  mobile_e164  TEXT,
+  avatar_path  TEXT,
+  account_status TEXT NOT NULL DEFAULT 'active'
+               CHECK (account_status IN ('active', 'suspended', 'closed')),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 2. organizations
+CREATE TABLE public.organizations (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name        TEXT NOT NULL,
+  slug        TEXT NOT NULL UNIQUE,
+  legal_name  TEXT,
+  support_email TEXT,
+  status      TEXT NOT NULL DEFAULT 'review'
+              CHECK (status IN ('review', 'active', 'suspended', 'closed')),
+  timezone    TEXT NOT NULL DEFAULT 'Asia/Manila',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 3. branches
+CREATE TABLE public.branches (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+  name            TEXT NOT NULL,
+  code            TEXT NOT NULL,
+  address         TEXT,
+  latitude        NUMERIC(9, 6),
+  longitude       NUMERIC(9, 6),
+  status          TEXT NOT NULL DEFAULT 'active'
+                  CHECK (status IN ('active', 'inactive', 'review')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (id, organization_id),
+  UNIQUE (organization_id, code)
+);
+
+-- 4. memberships
+CREATE TABLE public.memberships (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  organization_id UUID REFERENCES public.organizations(id) ON DELETE CASCADE,
+  branch_id       UUID REFERENCES public.branches(id) ON DELETE CASCADE,
+  role            TEXT NOT NULL
+                  CHECK (role IN ('superadmin', 'organization_admin', 'branch_admin',
+                         'dispatcher', 'cashier', 'support', 'analyst')),
+  status          TEXT NOT NULL DEFAULT 'active'
+                  CHECK (status IN ('invited', 'active', 'suspended', 'expired')),
+  valid_from      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  valid_until     TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 5. terminals
+CREATE TABLE public.terminals (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name       TEXT NOT NULL,
+  city       TEXT NOT NULL,
+  province   TEXT,
+  address    TEXT,
+  latitude   NUMERIC(9, 6),
+  longitude  NUMERIC(9, 6),
+  is_active  BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (name, city)
+);
+
+-- 6. routes
+CREATE TABLE public.routes (
+  id                       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id          UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+  origin_terminal_id       UUID NOT NULL REFERENCES public.terminals(id),
+  destination_terminal_id  UUID NOT NULL REFERENCES public.terminals(id),
+  typical_duration_minutes INTEGER NOT NULL CHECK (typical_duration_minutes > 0),
+  base_fare                NUMERIC(12, 2) NOT NULL CHECK (base_fare >= 0),
+  status                   TEXT NOT NULL DEFAULT 'draft'
+                           CHECK (status IN ('draft', 'published', 'archived')),
+  created_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (origin_terminal_id &lt;&gt; destination_terminal_id)
+);
+
+-- 7. trips
+CREATE TABLE public.trips (
+  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id   UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+  branch_id         UUID NOT NULL REFERENCES public.branches(id),
+  route_id          UUID NOT NULL REFERENCES public.routes(id),
+  schedule_rule_id  UUID,
+  departure_at      TIMESTAMPTZ NOT NULL,
+  arrival_at        TIMESTAMPTZ NOT NULL,
+  capacity          INTEGER NOT NULL CHECK (capacity > 0),
+  seats_sold        INTEGER NOT NULL DEFAULT 0 CHECK (seats_sold >= 0),
+  fare              NUMERIC(12, 2) NOT NULL CHECK (fare >= 0),
+  status            TEXT NOT NULL DEFAULT 'scheduled'
+                    CHECK (status IN ('scheduled', 'ready', 'boarding',
+                           'departed', 'arrived', 'completed', 'cancelled')),
+  gate              TEXT,
+  inventory_version BIGINT NOT NULL DEFAULT 1,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (arrival_at > departure_at),
+  CHECK (seats_sold &lt;= capacity)
+);
+
+-- 8. bookings
+CREATE TABLE public.bookings (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reference           TEXT NOT NULL UNIQUE,
+  user_id             UUID NOT NULL REFERENCES auth.users(id),
+  organization_id     UUID NOT NULL REFERENCES public.organizations(id),
+  branch_id           UUID NOT NULL REFERENCES public.branches(id),
+  trip_id             UUID NOT NULL REFERENCES public.trips(id),
+  booking_status      TEXT NOT NULL DEFAULT 'pending'
+                      CHECK (booking_status IN ('pending', 'confirmed', 'completed', 'cancelled', 'expired')),
+  payment_status      TEXT NOT NULL DEFAULT 'unpaid'
+                      CHECK (payment_status IN ('unpaid', 'processing', 'paid', 'partially_refunded', 'refunded', 'failed')),
+  subtotal            NUMERIC(12, 2) NOT NULL CHECK (subtotal >= 0),
+  fees                NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (fees >= 0),
+  discount            NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (discount >= 0),
+  total               NUMERIC(12, 2) NOT NULL CHECK (total >= 0),
+  currency            TEXT NOT NULL DEFAULT 'PHP',
+  version             BIGINT NOT NULL DEFAULT 1,
+  cancelled_at        TIMESTAMPTZ,
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Indexing Strategy
+CREATE INDEX idx_trips_search ON public.trips (route_id, departure_at, status);
+CREATE INDEX idx_bookings_user ON public.bookings (user_id, created_at DESC);
+CREATE INDEX idx_audit_scope ON public.audit_events (organization_id, branch_id, created_at DESC);</code></pre>
+        </div>
+
+        <!-- DML SECTION -->
+        <div class="doc-card">
+          <h3>📝 Data Manipulation Language (DML) — VanGO Operations</h3>
+          <p class="schema-table-desc">Practical queries covering trip searches, seat holds, ticket booking, and reporting.</p>
+
+          <h4 class="sql-sub-heading">SELECT — Available Trips Search</h4>
+          <pre class="sql-block"><code>-- Search active trips between Cubao and Baguio
+SELECT t.id AS trip_id, r.base_fare, t.departure_at, t.arrival_at,
+       (t.capacity - t.seats_sold) AS available_seats,
+       o.name AS operator_name, term_orig.name AS origin, term_dest.name AS destination
+FROM public.trips t
+JOIN public.routes r ON t.route_id = r.id
+JOIN public.organizations o ON t.organization_id = o.id
+JOIN public.terminals term_orig ON r.origin_terminal_id = term_orig.id
+JOIN public.terminals term_dest ON r.destination_terminal_id = term_dest.id
+WHERE term_orig.city = 'Quezon City'
+  AND term_dest.city = 'Baguio'
+  AND t.status = 'scheduled'
+  AND t.departure_at >= now()
+ORDER BY t.departure_at ASC;</code></pre>
+
+          <h4 class="sql-sub-heading">INSERT — Reserve Seat &amp; Create Booking</h4>
+          <pre class="sql-block"><code>-- Create temporary seat hold lock
+INSERT INTO public.seat_holds (hold_group, trip_id, trip_seat_id, user_id, expires_at)
+VALUES ('&lt;hold_group_uuid&gt;', '&lt;trip_uuid&gt;', '&lt;seat_uuid&gt;', '&lt;user_uuid&gt;', now() + INTERVAL '10 minutes');
+
+-- Create confirmed booking record
+INSERT INTO public.bookings (reference, user_id, organization_id, branch_id, trip_id,
+                             booking_status, payment_status, subtotal, fees, total)
+VALUES ('VG-' || upper(substring(md5(random()::text) from 1 for 6)),
+        '&lt;user_uuid&gt;', '&lt;org_uuid&gt;', '&lt;branch_uuid&gt;', '&lt;trip_uuid&gt;',
+        'confirmed', 'paid', 750.00, 25.00, 775.00);
+
+-- Record passenger manifest details
+INSERT INTO public.booking_passengers (booking_id, trip_id, full_name, mobile_e164, seat_code, eligibility_type)
+VALUES ('&lt;booking_uuid&gt;', '&lt;trip_uuid&gt;', 'Juan Dela Cruz', '+639171234567', '1A', 'regular');</code></pre>
+
+          <h4 class="sql-sub-heading">UPDATE — Complete Payment &amp; Update Inventory</h4>
+          <pre class="sql-block"><code>-- Update payment intent status
+UPDATE public.payment_intents
+SET status = 'succeeded',
+    updated_at = now()
+WHERE booking_id = '&lt;booking_uuid&gt;';
+
+-- Increment sold seats with optimistic concurrency check
+UPDATE public.trips
+SET seats_sold = seats_sold + 1,
+    inventory_version = inventory_version + 1,
+    updated_at = now()
+WHERE id = '&lt;trip_uuid&gt;'
+  AND seats_sold < capacity;</code></pre>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ TAB 4: DESIGN REPORT ============ -->
+  <div id="tab-report" class="tab-content">
+    <section class="doc-section">
+      <div class="doc-container">
+
+        <div class="doc-intro">
+          <span class="doc-badge">System Architecture</span>
+          <h2 class="doc-heading">VanGO Transport Platform Design Report</h2>
+          <p class="doc-subtitle">Architectural documentation detailing multi-tenancy, real-time seat lock concurrency, role-based access control, and security design.</p>
+        </div>
+
+        <div class="doc-card">
+          <h3>1. Domain Model &amp; Multi-Tenant Hierarchy</h3>
+          <p>The <strong>VanGO Passenger Transport Platform</strong> operates on a <strong>multi-tenant organization and branch model</strong>:</p>
+          <ul class="report-list">
+            <li><strong>Organizations</strong> represent transport operators (e.g. VanGO Express, Genesis Transport).</li>
+            <li><strong>Branches</strong> represent regional stations handling local dispatch, fleet, drivers, and ticketing.</li>
+            <li><strong>Memberships</strong> grant staff granular roles (<code>superadmin</code>, <code>organization_admin</code>, <code>branch_admin</code>, <code>dispatcher</code>, <code>cashier</code>, <code>support</code>, <code>analyst</code>).</li>
+          </ul>
+        </div>
+
+        <div class="doc-card">
+          <h3>2. Seat Holds &amp; Double-Booking Prevention</h3>
+          <p>To eliminate double-booking when multiple passengers attempt to reserve the same seat simultaneously:</p>
+          <ul class="report-list">
+            <li><strong>Timed Database Seat Holds</strong>: When a passenger selects seats, <code>seat_holds</code> locks the seat for a 10-minute window. A partial unique index <code>seat_holds_one_active_seat_idx</code> ensures no two active holds exist for the same seat.</li>
+            <li><strong>Optimistic Concurrency Control</strong>: The <code>trips.inventory_version</code> and <code>trip_seats.version</code> increment on every state change, rejecting stale checkout requests.</li>
+          </ul>
+        </div>
+
+        <div class="doc-card">
+          <h3>3. Security Audit Logging &amp; Compliance</h3>
+          <p>Every sensitive action (booking creation, refund approval, schedule modification, membership changes) writes an immutable record to <code>audit_events</code> with JSON metadata snapshots and user IDs, ensuring regulatory compliance and audit tracking.</p>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ SUPABASE SDK + CONFIG ============ -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+
+  <script>
+  // =========================================================
+  // VanGO Passenger Transport Platform — ERD Visualization
+  // =========================================================
+  (function () {
+    "use strict";
+
+    // ---------------------------------------------------------
+    // TAB SWITCHING LOGIC
+    // ---------------------------------------------------------
+    const tabs = document.querySelectorAll(".erd-tab");
+    const tabContents = document.querySelectorAll(".tab-content");
+    const erdControls = document.getElementById("erdControls");
+
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.tab;
+
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+
+        tabContents.forEach(tc => {
+          if (tc.id === target) {
+            tc.classList.add("active");
+          } else {
+            tc.classList.remove("active");
+          }
+        });
+
+        if (target === "tab-erd") {
+          erdControls.style.display = "flex";
+        } else {
+          erdControls.style.display = "none";
+        }
+      });
+    });
+
+    // ---------------------------------------------------------
+    // SUPABASE CLIENT
+    // ---------------------------------------------------------
+    let sb = null;
+    if (window.supabase && typeof SUPABASE_URL !== 'undefined' && typeof SUPABASE_ANON_KEY !== 'undefined') {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    // ---------------------------------------------------------
+    // SCHEMA DEFINITION (20 VanGO Entities)
+    // ---------------------------------------------------------
+    const SCHEMA = [
+      {
+        name: "profiles", accent: "green", icon: "■",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "email", type: "text" },
+          { name: "full_name", type: "text" },
+          { name: "mobile_e164", type: "text" },
+          { name: "account_status", type: "text", required: true },
+          { name: "created_at", type: "timestamptz" }
+        ]
+      },
+      {
+        name: "organizations", accent: "purple", icon: "◫",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "name", type: "text", required: true },
+          { name: "slug", type: "text", required: true, unique: true },
+          { name: "legal_name", type: "text" },
+          { name: "status", type: "text", required: true },
+          { name: "timezone", type: "text", required: true }
+        ]
+      },
+      {
+        name: "branches", accent: "blue", icon: "▢",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "organization_id", type: "uuid", fk: "organizations", required: true },
+          { name: "name", type: "text", required: true },
+          { name: "code", type: "text", required: true },
+          { name: "status", type: "text", required: true }
+        ]
+      },
+      {
+        name: "memberships", accent: "amber", icon: "▤",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "user_id", type: "uuid", fk: "profiles", required: true },
+          { name: "organization_id", type: "uuid", fk: "organizations" },
+          { name: "branch_id", type: "uuid", fk: "branches" },
+          { name: "role", type: "text", required: true },
+          { name: "status", type: "text", required: true }
+        ]
+      },
+      {
+        name: "terminals", accent: "cyan", icon: "⚑",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "name", type: "text", required: true },
+          { name: "city", type: "text", required: true },
+          { name: "province", type: "text" },
+          { name: "is_active", type: "bool", required: true }
+        ]
+      },
+      {
+        name: "routes", accent: "emerald", icon: "◈",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "organization_id", type: "uuid", fk: "organizations", required: true },
+          { name: "origin_terminal_id", type: "uuid", fk: "terminals", required: true },
+          { name: "destination_terminal_id", type: "uuid", fk: "terminals", required: true },
+          { name: "typical_duration_minutes", type: "int4", required: true },
+          { name: "base_fare", type: "numeric", required: true },
+          { name: "status", type: "text", required: true }
+        ]
+      },
+      {
+        name: "schedule_rules", accent: "rose", icon: "♡",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "organization_id", type: "uuid", fk: "organizations", required: true },
+          { name: "branch_id", type: "uuid", fk: "branches", required: true },
+          { name: "route_id", type: "uuid", fk: "routes", required: true },
+          { name: "departure_time", type: "time", required: true },
+          { name: "fare", type: "numeric", required: true },
+          { name: "capacity", type: "int4", required: true }
+        ]
+      },
+      {
+        name: "vehicles", accent: "orange", icon: "☆",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "organization_id", type: "uuid", fk: "organizations", required: true },
+          { name: "branch_id", type: "uuid", fk: "branches" },
+          { name: "plate_number", type: "text", required: true },
+          { name: "seat_layout_code", type: "text", required: true },
+          { name: "capacity", type: "int4", required: true },
+          { name: "status", type: "text", required: true }
+        ]
+      },
+      {
+        name: "drivers", accent: "purple", icon: "☰",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "organization_id", type: "uuid", fk: "organizations", required: true },
+          { name: "branch_id", type: "uuid", fk: "branches" },
+          { name: "full_name", type: "text", required: true },
+          { name: "license_number", type: "text", required: true },
+          { name: "status", type: "text", required: true }
+        ]
+      },
+      {
+        name: "trips", accent: "rose", icon: "⏣",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "organization_id", type: "uuid", fk: "organizations", required: true },
+          { name: "branch_id", type: "uuid", fk: "branches", required: true },
+          { name: "route_id", type: "uuid", fk: "routes", required: true },
+          { name: "departure_at", type: "timestamptz", required: true },
+          { name: "arrival_at", type: "timestamptz", required: true },
+          { name: "capacity", type: "int4", required: true },
+          { name: "seats_sold", type: "int4", required: true },
+          { name: "fare", type: "numeric", required: true },
+          { name: "status", type: "text", required: true }
+        ]
+      },
+      {
+        name: "trip_assignments", accent: "amber", icon: "⟡",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "trip_id", type: "uuid", fk: "trips", required: true, unique: true },
+          { name: "vehicle_id", type: "uuid", fk: "vehicles", required: true },
+          { name: "driver_id", type: "uuid", fk: "drivers", required: true },
+          { name: "assigned_by", type: "uuid", fk: "profiles", required: true }
+        ]
+      },
+      {
+        name: "trip_seats", accent: "cyan", icon: "⚙",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "trip_id", type: "uuid", fk: "trips", required: true },
+          { name: "seat_code", type: "text", required: true },
+          { name: "seat_class", type: "text", required: true },
+          { name: "state", type: "text", required: true }
+        ]
+      },
+      {
+        name: "seat_holds", accent: "emerald", icon: "⧖",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "trip_id", type: "uuid", fk: "trips", required: true },
+          { name: "trip_seat_id", type: "uuid", fk: "trip_seats", required: true },
+          { name: "user_id", type: "uuid", fk: "profiles", required: true },
+          { name: "status", type: "text", required: true },
+          { name: "expires_at", type: "timestamptz", required: true }
+        ]
+      },
+      {
+        name: "bookings", accent: "green", icon: "■",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "reference", type: "text", required: true, unique: true },
+          { name: "user_id", type: "uuid", fk: "profiles", required: true },
+          { name: "organization_id", type: "uuid", fk: "organizations", required: true },
+          { name: "branch_id", type: "uuid", fk: "branches", required: true },
+          { name: "trip_id", type: "uuid", fk: "trips", required: true },
+          { name: "booking_status", type: "text", required: true },
+          { name: "payment_status", type: "text", required: true },
+          { name: "total", type: "numeric", required: true }
+        ]
+      },
+      {
+        name: "booking_passengers", accent: "purple", icon: "◫",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "booking_id", type: "uuid", fk: "bookings", required: true },
+          { name: "trip_id", type: "uuid", fk: "trips", required: true },
+          { name: "full_name", type: "text", required: true },
+          { name: "seat_code", type: "text", required: true },
+          { name: "eligibility_type", type: "text" }
+        ]
+      },
+      {
+        name: "promotions", accent: "blue", icon: "▢",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "organization_id", type: "uuid", fk: "organizations" },
+          { name: "code", type: "text", required: true },
+          { name: "discount_type", type: "text", required: true },
+          { name: "discount_value", type: "numeric", required: true },
+          { name: "status", type: "text", required: true }
+        ]
+      },
+      {
+        name: "payment_intents", accent: "amber", icon: "▤",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "booking_id", type: "uuid", fk: "bookings", required: true },
+          { name: "amount", type: "numeric", required: true },
+          { name: "status", type: "text", required: true },
+          { name: "idempotency_key", type: "text", required: true }
+        ]
+      },
+      {
+        name: "refunds", accent: "emerald", icon: "◈",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "booking_id", type: "uuid", fk: "bookings", required: true },
+          { name: "payment_intent_id", type: "uuid", fk: "payment_intents", required: true },
+          { name: "amount", type: "numeric", required: true },
+          { name: "status", type: "text", required: true },
+          { name: "requested_by", type: "uuid", fk: "profiles", required: true }
+        ]
+      },
+      {
+        name: "support_cases", accent: "rose", icon: "♡",
+        columns: [
+          { name: "id", type: "uuid", pk: true, required: true },
+          { name: "case_number", type: "text", required: true, unique: true },
+          { name: "requester_id", type: "uuid", fk: "profiles", required: true },
+          { name: "booking_id", type: "uuid", fk: "bookings" },
+          { name: "priority", type: "text", required: true },
+          { name: "status", type: "text", required: true }
+        ]
+      },
+      {
+        name: "audit_events", accent: "orange", icon: "☆",
+        columns: [
+          { name: "id", type: "bigint", pk: true, required: true },
+          { name: "actor_id", type: "uuid", fk: "profiles" },
+          { name: "organization_id", type: "uuid", fk: "organizations" },
+          { name: "entity_type", type: "text", required: true },
+          { name: "action", type: "text", required: true },
+          { name: "created_at", type: "timestamptz" }
+        ]
+      }
+    ];
+
+    // ---------------------------------------------------------
+    // ENUM THEMES
+    // ---------------------------------------------------------
+    const ENUMS = [
+      { label: "user_role", chips: ["superadmin", "organization_admin", "branch_admin", "dispatcher", "cashier"], color: "green" },
+      { label: "booking_status", chips: ["pending", "confirmed", "completed", "cancelled", "expired"], color: "amber" },
+      { label: "payment_status", chips: ["unpaid", "processing", "paid", "refunded", "failed"], color: "blue" },
+      { label: "trip_status", chips: ["scheduled", "ready", "boarding", "departed", "arrived", "completed"], color: "rose" },
+      { label: "seat_state", chips: ["available", "blocked", "sold"], color: "purple" },
+      { label: "eligibility", chips: ["regular", "pwd", "senior", "student"], color: "amber" }
+    ];
+
+    // ---------------------------------------------------------
+    // RELATIONSHIPS
+    // ---------------------------------------------------------
+    const RELATIONSHIPS = [];
+    SCHEMA.forEach(table => {
+      table.columns.forEach(col => {
+        if (col.fk) {
+          RELATIONSHIPS.push({ from: table.name, fromCol: col.name, to: col.fk, toCol: "id" });
+        }
+      });
+    });
+
+    // ---------------------------------------------------------
+    // CARD POSITIONS IN 4 COLUMNS
+    // ---------------------------------------------------------
+    const POSITIONS = {
+      profiles:           { x: 24,   y: 24 },
+      organizations:      { x: 24,   y: 260 },
+      branches:           { x: 24,   y: 496 },
+      memberships:        { x: 24,   y: 710 },
+      terminals:          { x: 24,   y: 950 },
+
+      routes:             { x: 320,  y: 24 },
+      schedule_rules:     { x: 320,  y: 280 },
+      vehicles:           { x: 320,  y: 536 },
+      drivers:            { x: 320,  y: 770 },
+
+      trips:              { x: 616,  y: 24 },
+      trip_assignments:   { x: 616,  y: 340 },
+      trip_seats:         { x: 616,  y: 550 },
+      seat_holds:         { x: 616,  y: 770 },
+
+      bookings:           { x: 912,  y: 24 },
+      booking_passengers: { x: 912,  y: 340 },
+      promotions:         { x: 912,  y: 560 },
+      payment_intents:    { x: 912,  y: 770 },
+
+      refunds:            { x: 1208, y: 24 },
+      support_cases:      { x: 1208, y: 240 },
+      audit_events:       { x: 1208, y: 460 }
+    };
+
+    const canvasInner = document.getElementById("erdCanvasInner");
+    const linesSvg    = document.getElementById("linesSvg");
+    const loadingEl   = document.getElementById("erdLoading");
+
+    let zoomLevel = 1;
+    const cardElements = {};
+    const cardPositions = {};
+
+    function buildEntityCard(table) {
+      const card = document.createElement("div");
+      card.className = "entity-card";
+      card.dataset.table = table.name;
+      card.dataset.accent = table.accent;
+
+      const pos = POSITIONS[table.name] || { x: 0, y: 0 };
+      cardPositions[table.name] = { ...pos };
+      card.style.left = pos.x + "px";
+      card.style.top  = pos.y + "px";
+
+      const header = document.createElement("div");
+      header.className = "entity-header";
+      header.innerHTML = `
+        <span class="entity-name"><span class="entity-icon">${table.icon}</span>${table.name}</span>
+        <span class="entity-count" data-count="${table.name}">${table.columns.length}</span>
+      `;
+      card.appendChild(header);
+
+      const colsWrap = document.createElement("div");
+      colsWrap.className = "entity-columns";
+      table.columns.forEach(col => {
+        const row = document.createElement("div");
+        row.className = "entity-col";
+        row.dataset.colName = col.name;
+
+        let keyClass = "col-key-none";
+        if (col.pk) keyClass = "col-key-pk";
+        else if (col.fk) keyClass = "col-key-fk";
+        else if (col.unique) keyClass = "col-key-unique";
+
+        const typeClass = col.fk ? "col-type col-type-fk" : "col-type";
+        const typeLabel = col.fk ? `fk → ${col.fk}` : col.type;
+        const requiredStar = col.required ? '<span class="required-star">*</span>' : "";
+
+        row.innerHTML = `
+          <span class="col-key-icon ${keyClass}"></span>
+          <span class="col-name">${col.name}${requiredStar}</span>
+          <span class="${typeClass}">${typeLabel}</span>
+        `;
+        colsWrap.appendChild(row);
+      });
+      card.appendChild(colsWrap);
+
+      cardElements[table.name] = card;
+      return card;
+    }
+
+    function buildThemesPanel() {
+      const panel = document.createElement("div");
+      panel.className = "erd-themes-panel";
+      panel.style.position = "absolute";
+      panel.style.left = "1208px";
+      panel.style.top = "680px";
+
+      const title = document.createElement("div");
+      title.className = "themes-title";
+      title.textContent = "VanGO Enums & States";
+      panel.appendChild(title);
+
+      ENUMS.forEach(enumDef => {
+        const group = document.createElement("div");
+        group.className = "theme-group";
+
+        const label = document.createElement("div");
+        label.className = "theme-group-label";
+        label.textContent = enumDef.label;
+        group.appendChild(label);
+
+        const values = document.createElement("div");
+        values.className = "theme-values";
+        enumDef.chips.forEach(chip => {
+          const el = document.createElement("span");
+          el.className = `theme-chip theme-chip-${enumDef.color}`;
+          el.textContent = chip;
+          values.appendChild(el);
+        });
+        group.appendChild(values);
+        panel.appendChild(group);
+      });
+
+      return panel;
+    }
+
+    function drawLines() {
+      linesSvg.innerHTML = "";
+
+      let maxX = 0, maxY = 0;
+      Object.keys(cardElements).forEach(name => {
+        const el = cardElements[name];
+        const pos = cardPositions[name];
+        maxX = Math.max(maxX, pos.x + el.offsetWidth + 40);
+        maxY = Math.max(maxY, pos.y + el.offsetHeight + 40);
+      });
+      linesSvg.setAttribute("width", maxX);
+      linesSvg.setAttribute("height", maxY);
+      linesSvg.style.width = maxX + "px";
+      linesSvg.style.height = maxY + "px";
+
+      RELATIONSHIPS.forEach(rel => {
+        const fromCard = cardElements[rel.from];
+        const toCard   = cardElements[rel.to];
+        if (!fromCard || !toCard) return;
+
+        const fromPos = cardPositions[rel.from];
+        const toPos   = cardPositions[rel.to];
+
+        const fromColRow = fromCard.querySelector(`[data-col-name="${rel.fromCol}"]`);
+        const toColRow   = toCard.querySelector(`[data-col-name="${rel.toCol}"]`);
+
+        let fromY = fromPos.y + (fromColRow ? fromColRow.offsetTop + fromColRow.offsetHeight / 2 : fromCard.offsetHeight / 2);
+        let toY   = toPos.y + (toColRow ? toColRow.offsetTop + toColRow.offsetHeight / 2 : 20);
+
+        const fromCenterX = fromPos.x + fromCard.offsetWidth / 2;
+        const toCenterX   = toPos.x + toCard.offsetWidth / 2;
+
+        let fromX, toX;
+        if (fromCenterX < toCenterX) {
+          fromX = fromPos.x + fromCard.offsetWidth;
+          toX   = toPos.x;
+        } else {
+          fromX = fromPos.x;
+          toX   = toPos.x + toCard.offsetWidth;
+        }
+
+        const dx = Math.abs(fromX - toX);
+        const cpOffset = Math.max(40, dx * 0.4);
+
+        const cp1x = fromX + (fromX < toX ? cpOffset : -cpOffset);
+        const cp2x = toX   + (fromX < toX ? -cpOffset : cpOffset);
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M ${fromX} ${fromY} C ${cp1x} ${fromY}, ${cp2x} ${toY}, ${toX} ${toY}`);
+        path.classList.add("erd-line");
+        path.dataset.from = rel.from;
+        path.dataset.to = rel.to;
+
+        linesSvg.appendChild(path);
+      });
+    }
+
+    // Dragging
+    let dragState = null;
+
+    function onPointerDown(e) {
+      const card = e.target.closest(".entity-card");
+      if (!card) return;
+      e.preventDefault();
+      card.classList.add("dragging");
+      const name = card.dataset.table;
+      const pos = cardPositions[name];
+      dragState = {
+        name, card,
+        startX: e.clientX, startY: e.clientY,
+        origX: pos.x, origY: pos.y,
+      };
+      document.addEventListener("pointermove", onPointerMove);
+      document.addEventListener("pointerup", onPointerUp);
+    }
+
+    function onPointerMove(e) {
+      if (!dragState) return;
+      const dx = (e.clientX - dragState.startX) / zoomLevel;
+      const dy = (e.clientY - dragState.startY) / zoomLevel;
+      const newX = Math.max(0, dragState.origX + dx);
+      const newY = Math.max(0, dragState.origY + dy);
+      cardPositions[dragState.name] = { x: newX, y: newY };
+      dragState.card.style.left = newX + "px";
+      dragState.card.style.top  = newY + "px";
+      drawLines();
+    }
+
+    function onPointerUp() {
+      if (dragState) {
+        dragState.card.classList.remove("dragging");
+        dragState = null;
+      }
+      document.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerup", onPointerUp);
+    }
+
+    canvasInner.addEventListener("pointerdown", onPointerDown);
+
+    canvasInner.addEventListener("mouseover", (e) => {
+      const card = e.target.closest(".entity-card");
+      if (!card) return;
+      const name = card.dataset.table;
+      linesSvg.querySelectorAll(".erd-line").forEach(line => {
+        line.classList.toggle("highlighted", line.dataset.from === name || line.dataset.to === name);
+      });
+    });
+
+    canvasInner.addEventListener("mouseout", (e) => {
+      const card = e.target.closest(".entity-card");
+      if (!card) return;
+      linesSvg.querySelectorAll(".erd-line").forEach(line => {
+        line.classList.remove("highlighted");
+      });
+    });
+
+    // Zoom
+    const ZOOM_STEPS = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25];
+    let zoomIndex = ZOOM_STEPS.indexOf(1.0);
+
+    function applyZoom() {
+      zoomLevel = ZOOM_STEPS[zoomIndex];
+      canvasInner.style.transform = `scale(${zoomLevel})`;
+      document.getElementById("zoomDisplay").textContent = Math.round(zoomLevel * 100) + "%";
+    }
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      if (zoomIndex < ZOOM_STEPS.length - 1) { zoomIndex++; applyZoom(); }
+    });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      if (zoomIndex > 0) { zoomIndex--; applyZoom(); }
+    });
+    document.getElementById("resetViewBtn").addEventListener("click", () => {
+      zoomIndex = ZOOM_STEPS.indexOf(1.0);
+      applyZoom();
+      SCHEMA.forEach(table => {
+        const pos = POSITIONS[table.name] || { x: 0, y: 0 };
+        cardPositions[table.name] = { ...pos };
+        const el = cardElements[table.name];
+        if (el) {
+          el.style.left = pos.x + "px";
+          el.style.top  = pos.y + "px";
+        }
+      });
+      drawLines();
+    });
+
+    function init() {
+      SCHEMA.forEach(table => {
+        const card = buildEntityCard(table);
+        canvasInner.appendChild(card);
+      });
+
+      const themes = buildThemesPanel();
+      canvasInner.appendChild(themes);
+
+      requestAnimationFrame(() => {
+        drawLines();
+      });
+
+      loadingEl.classList.add("hidden");
+    }
+
+    setTimeout(init, 300);
+
+  })();
+  </script>
+
+</body>
+</html>

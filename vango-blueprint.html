@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VanGO Developer Blueprint &amp; System Workbench</title>
+  <meta name="description" content="Interactive developer blueprint, data flow matrix, and SQL workbench for the VanGO Passenger Transport Platform database schema." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="blueprint.css" />
+  <link rel="icon" href="data:,">
+</head>
+
+<body>
+
+  <div class="bp-app">
+    <!-- ============ HEADER ============ -->
+    <header class="bp-header">
+      <div class="bp-brand">
+        <div class="bp-logo">VG</div>
+        <div class="bp-title-group">
+          <h1>VanGO Transport Platform</h1>
+          <p>Developer Blueprint &amp; Interactive System Workbench</p>
+        </div>
+      </div>
+
+      <nav class="bp-nav-tabs">
+        <button class="bp-tab-btn active" data-view="view-inspector">
+          <span>🔍</span> Table Inspector
+        </button>
+        <button class="bp-tab-btn" data-view="view-flow">
+          <span>🔀</span> Data Flow Matrix
+        </button>
+        <button class="bp-tab-btn" data-view="view-workbench">
+          <span>⚡</span> SQL Workbench
+        </button>
+        <button class="bp-tab-btn" data-view="view-blueprint">
+          <span>🏗️</span> System Architecture
+        </button>
+      </nav>
+    </header>
+
+    <!-- ============ BODY LAYOUT ============ -->
+    <div class="bp-body">
+      <!-- SIDEBAR -->
+      <aside class="bp-sidebar">
+        <div class="bp-search-wrap">
+          <input type="text" id="tableSearch" placeholder="Search 20 VanGO tables…" />
+        </div>
+
+        <div class="bp-domain-group">
+          <span class="bp-domain-title">🔐 Identity &amp; Access</span>
+          <div class="bp-table-item active" data-table="profiles"><span>profiles</span><span class="bp-table-badge">7 cols</span></div>
+          <div class="bp-table-item" data-table="organizations"><span>organizations</span><span class="bp-table-badge">9 cols</span></div>
+          <div class="bp-table-item" data-table="branches"><span>branches</span><span class="bp-table-badge">10 cols</span></div>
+          <div class="bp-table-item" data-table="memberships"><span>memberships</span><span class="bp-table-badge">10 cols</span></div>
+        </div>
+
+        <div class="bp-domain-group">
+          <span class="bp-domain-title">🚌 Fleet &amp; Drivers</span>
+          <div class="bp-table-item" data-table="vehicles"><span>vehicles</span><span class="bp-table-badge">8 cols</span></div>
+          <div class="bp-table-item" data-table="drivers"><span>drivers</span><span class="bp-table-badge">8 cols</span></div>
+          <div class="bp-table-item" data-table="trip_assignments"><span>trip_assignments</span><span class="bp-table-badge">6 cols</span></div>
+        </div>
+
+        <div class="bp-domain-group">
+          <span class="bp-domain-title">🗺️ Routes &amp; Scheduling</span>
+          <div class="bp-table-item" data-table="terminals"><span>terminals</span><span class="bp-table-badge">9 cols</span></div>
+          <div class="bp-table-item" data-table="routes"><span>routes</span><span class="bp-table-badge">8 cols</span></div>
+          <div class="bp-table-item" data-table="schedule_rules"><span>schedule_rules</span><span class="bp-table-badge">11 cols</span></div>
+          <div class="bp-table-item" data-table="trips"><span>trips</span><span class="bp-table-badge">14 cols</span></div>
+        </div>
+
+        <div class="bp-domain-group">
+          <span class="bp-domain-title">🎟️ Reservations &amp; Holds</span>
+          <div class="bp-table-item" data-table="trip_seats"><span>trip_seats</span><span class="bp-table-badge">7 cols</span></div>
+          <div class="bp-table-item" data-table="seat_holds"><span>seat_holds</span><span class="bp-table-badge">9 cols</span></div>
+          <div class="bp-table-item" data-table="bookings"><span>bookings</span><span class="bp-table-badge">16 cols</span></div>
+          <div class="bp-table-item" data-table="booking_passengers"><span>booking_passengers</span><span class="bp-table-badge">8 cols</span></div>
+        </div>
+
+        <div class="bp-domain-group">
+          <span class="bp-domain-title">💳 Finance &amp; Vouchers</span>
+          <div class="bp-table-item" data-table="promotions"><span>promotions</span><span class="bp-table-badge">14 cols</span></div>
+          <div class="bp-table-item" data-table="payment_intents"><span>payment_intents</span><span class="bp-table-badge">11 cols</span></div>
+          <div class="bp-table-item" data-table="refunds"><span>refunds</span><span class="bp-table-badge">10 cols</span></div>
+        </div>
+
+        <div class="bp-domain-group">
+          <span class="bp-domain-title">🛡️ Operations &amp; Audit</span>
+          <div class="bp-table-item" data-table="support_cases"><span>support_cases</span><span class="bp-table-badge">15 cols</span></div>
+          <div class="bp-table-item" data-table="audit_events"><span>audit_events</span><span class="bp-table-badge">10 cols</span></div>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main class="bp-main">
+
+        <!-- VIEW 1: TABLE INSPECTOR -->
+        <section id="view-inspector" class="bp-view-section active">
+          <div class="bp-inspector-card" id="inspectorCard">
+            <!-- Dynamically populated by JS -->
+          </div>
+        </section>
+
+        <!-- VIEW 2: DATA FLOW MATRIX -->
+        <section id="view-flow" class="bp-view-section">
+          <div class="bp-flow-container">
+            <h2 style="font-weight:800; font-size:1.3rem; margin-bottom:10px;">VanGO Passenger Booking Lifecycle Flow</h2>
+
+            <div class="bp-flow-step">
+              <div class="bp-flow-number">1</div>
+              <div class="bp-flow-content">
+                <h3>Passenger Trip &amp; Route Discovery</h3>
+                <p>Passengers search published transport routes connecting origin and destination terminals. Available seats are evaluated in real time.</p>
+                <div class="bp-flow-tables">
+                  <span class="bp-flow-chip">terminals</span>
+                  <span class="bp-flow-chip">routes</span>
+                  <span class="bp-flow-chip">trips</span>
+                  <span class="bp-flow-chip">trip_seats</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bp-flow-step">
+              <div class="bp-flow-number">2</div>
+              <div class="bp-flow-content">
+                <h3>Seat Selection &amp; Timed Database Lock</h3>
+                <p>Passenger selects specific seats (e.g. "1A", "1B"). The database creates a timed 10-minute hold to prevent double-booking.</p>
+                <div class="bp-flow-tables">
+                  <span class="bp-flow-chip">seat_holds</span>
+                  <span class="bp-flow-chip">trip_seats</span>
+                  <span class="bp-flow-chip">profiles</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bp-flow-step">
+              <div class="bp-flow-number">3</div>
+              <div class="bp-flow-content">
+                <h3>Booking &amp; Passenger Manifest Creation</h3>
+                <p>Passenger inputs manifest details (names, contact numbers, PWD/Senior discount eligibility). A unique ticket reference (e.g. "VG-8K92A") is generated.</p>
+                <div class="bp-flow-tables">
+                  <span class="bp-flow-chip">bookings</span>
+                  <span class="bp-flow-chip">booking_passengers</span>
+                  <span class="bp-flow-chip">promotions</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bp-flow-step">
+              <div class="bp-flow-number">4</div>
+              <div class="bp-flow-content">
+                <h3>Payment Intent Execution &amp; Inventory Update</h3>
+                <p>Mock payment intent is processed. Upon successful payment, trip seat status updates to 'sold', hold releases, and trip inventory version increments.</p>
+                <div class="bp-flow-tables">
+                  <span class="bp-flow-chip">payment_intents</span>
+                  <span class="bp-flow-chip">trips</span>
+                  <span class="bp-flow-chip">trip_seats</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bp-flow-step">
+              <div class="bp-flow-number">5</div>
+              <div class="bp-flow-content">
+                <h3>Ticket Delivery &amp; Audit Log Record</h3>
+                <p>Confirmed digital ticket is recorded in passenger account, notification is dispatched, and an immutable security entry is logged in audit events.</p>
+                <div class="bp-flow-tables">
+                  <span class="bp-flow-chip">notifications</span>
+                  <span class="bp-flow-chip">audit_events</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- VIEW 3: SQL WORKBENCH -->
+        <section id="view-workbench" class="bp-view-section">
+          <div class="bp-workbench">
+            <div class="bp-query-list">
+              <div class="bp-query-title" style="font-weight:800; font-size:0.75rem; color:var(--bp-gold); text-transform:uppercase; margin-bottom:6px;">Select Query Scenario</div>
+              <div class="bp-query-item active" data-query="search_trips">1. Trip Availability Search</div>
+              <div class="bp-query-item" data-query="seat_hold">2. Timed Seat Lock</div>
+              <div class="bp-query-item" data-query="create_booking">3. Create Ticket Booking</div>
+              <div class="bp-query-item" data-query="payment_intent">4. Process Payment Intent</div>
+              <div class="bp-query-item" data-query="refund_process">5. Process Passenger Refund</div>
+              <div class="bp-query-item" data-query="audit_log">6. Fetch Audit Security Log</div>
+            </div>
+
+            <div class="bp-sql-editor">
+              <pre><code id="sqlCodeDisplay">-- Select a query from the left list...</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: SYSTEM ARCHITECTURE -->
+        <section id="view-blueprint" class="bp-view-section">
+          <div class="bp-grid-cards">
+            <div class="bp-arch-card">
+              <h3>🏢 Multi-Tenant Architecture</h3>
+              <p>Supports multiple transport companies and regional branches under a single Supabase backend, enforcing organization and branch-level boundaries.</p>
+            </div>
+
+            <div class="bp-arch-card">
+              <h3>🔒 Concurrency &amp; Double-Booking Lock</h3>
+              <p>Combines partial unique indexes on active seat holds with optimistic concurrency counters (<code>inventory_version</code>) on trips to prevent race conditions during peak bookings.</p>
+            </div>
+
+            <div class="bp-arch-card">
+              <h3>🛡️ Role-Based Access Control (RBAC)</h3>
+              <p>7-tier staff membership model (Superadmin, Org Admin, Branch Admin, Dispatcher, Cashier, Support, Analyst) backed by security definer helper functions in Postgres.</p>
+            </div>
+
+            <div class="bp-arch-card">
+              <h3>📋 Audit &amp; Compliance Trail</h3>
+              <p>Every privileged operation writes JSON metadata snapshots to an autoincrementing <code>audit_events</code> ledger for security audits.</p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // ---------------------------------------------------------
+    // VANGO 20-TABLE DATA DICTIONARY
+    // ---------------------------------------------------------
+    const TABLES_DATA = {
+      profiles: {
+        name: "profiles", domain: "Identity & Access", badge: "7 columns",
+        desc: "User accounts for passengers, dispatchers, cashiers, admins, and superadmins. Mirrors auth.users.id (1:1).",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "References auth.users.id" },
+          { name: "email", type: "text", key: "—", desc: "User email address" },
+          { name: "full_name", type: "text", key: "—", desc: "Full display name" },
+          { name: "mobile_e164", type: "text", key: "—", desc: "Mobile phone (+63...)" },
+          { name: "avatar_path", type: "text", key: "—", desc: "Storage path" },
+          { name: "account_status", type: "text", key: "—", desc: "active | suspended | closed" },
+          { name: "created_at", type: "timestamptz", key: "—", desc: "Creation timestamp" }
+        ],
+        fd: "id → email, full_name, mobile_e164, avatar_path, account_status, created_at"
+      },
+      organizations: {
+        name: "organizations", domain: "Identity & Access", badge: "9 columns",
+        desc: "Transport operators and bus/van companies (e.g. VanGO Express).",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Unique organization identifier" },
+          { name: "name", type: "text", key: "—", desc: "Organization display name" },
+          { name: "slug", type: "text", key: "UNIQUE", desc: "URL slug" },
+          { name: "legal_name", type: "text", key: "—", desc: "Registered legal entity name" },
+          { name: "support_email", type: "text", key: "—", desc: "Support email" },
+          { name: "status", type: "text", key: "—", desc: "review | active | suspended | closed" },
+          { name: "timezone", type: "text", key: "—", desc: "Default: Asia/Manila" },
+          { name: "created_at", type: "timestamptz", key: "—", desc: "Creation timestamp" }
+        ],
+        fd: "id → name, slug, legal_name, support_email, status, timezone"
+      },
+      branches: {
+        name: "branches", domain: "Identity & Access", badge: "10 columns",
+        desc: "Regional operating stations and dispatch hubs per transport organization.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Unique branch identifier" },
+          { name: "organization_id", type: "uuid", key: "FK → organizations", desc: "Parent organization" },
+          { name: "name", type: "text", key: "—", desc: "Branch name" },
+          { name: "code", type: "text", key: "—", desc: "Branch code" },
+          { name: "status", type: "text", key: "—", desc: "active | inactive | review" }
+        ],
+        fd: "id → organization_id, name, code, status"
+      },
+      memberships: {
+        name: "memberships", domain: "Identity & Access", badge: "10 columns",
+        desc: "Staff role permissions linking users to organizations and branches.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Unique membership ID" },
+          { name: "user_id", type: "uuid", key: "FK → profiles", desc: "Staff user" },
+          { name: "organization_id", type: "uuid", key: "FK → organizations", desc: "Org scope" },
+          { name: "branch_id", type: "uuid", key: "FK → branches", desc: "Branch scope" },
+          { name: "role", type: "text", key: "—", desc: "superadmin | org_admin | branch_admin | dispatcher | cashier" }
+        ],
+        fd: "id → user_id, organization_id, branch_id, role"
+      },
+      vehicles: {
+        name: "vehicles", domain: "Fleet & Drivers", badge: "8 columns",
+        desc: "Transport fleet vehicles (Vans, Buses) with seat layout codes.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Unique vehicle ID" },
+          { name: "organization_id", type: "uuid", key: "FK → organizations", desc: "Vehicle owner" },
+          { name: "plate_number", type: "text", key: "—", desc: "License plate" },
+          { name: "seat_layout_code", type: "text", key: "—", desc: "Grid code (e.g. van-15)" },
+          { name: "capacity", type: "int4", key: "—", desc: "Passenger capacity" },
+          { name: "status", type: "text", key: "—", desc: "active | maintenance | inactive" }
+        ],
+        fd: "id → organization_id, plate_number, seat_layout_code, capacity, status"
+      },
+      drivers: {
+        name: "drivers", domain: "Fleet & Drivers", badge: "8 columns",
+        desc: "Registered drivers with LTO license verification records.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Unique driver ID" },
+          { name: "organization_id", type: "uuid", key: "FK → organizations", desc: "Employer org" },
+          { name: "full_name", type: "text", key: "—", desc: "Driver name" },
+          { name: "license_number", type: "text", key: "—", desc: "Professional license" },
+          { name: "status", type: "text", key: "—", desc: "active | off_duty | suspended" }
+        ],
+        fd: "id → organization_id, full_name, license_number, status"
+      },
+      trip_assignments: {
+        name: "trip_assignments", domain: "Fleet & Drivers", badge: "6 columns",
+        desc: "Vehicle & driver dispatch assignments to active trip instances.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Assignment ID" },
+          { name: "trip_id", type: "uuid", key: "FK → trips, UNIQUE", desc: "Target trip" },
+          { name: "vehicle_id", type: "uuid", key: "FK → vehicles", desc: "Assigned vehicle" },
+          { name: "driver_id", type: "uuid", key: "FK → drivers", desc: "Assigned driver" }
+        ],
+        fd: "id → trip_id, vehicle_id, driver_id"
+      },
+      terminals: {
+        name: "terminals", domain: "Routes & Scheduling", badge: "9 columns",
+        desc: "Bus/Van terminals (e.g. Cubao, Pasay, Baguio, Clark Airport).",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Terminal ID" },
+          { name: "name", type: "text", key: "—", desc: "Terminal display name" },
+          { name: "city", type: "text", key: "—", desc: "City location" },
+          { name: "province", type: "text", key: "—", desc: "Province location" },
+          { name: "is_active", type: "bool", key: "—", desc: "Active operational flag" }
+        ],
+        fd: "id → name, city, province, is_active"
+      },
+      routes: {
+        name: "routes", domain: "Routes & Scheduling", badge: "8 columns",
+        desc: "Origin to destination routes connecting terminals with base fares.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Route ID" },
+          { name: "organization_id", type: "uuid", key: "FK → organizations", desc: "Operator" },
+          { name: "origin_terminal_id", type: "uuid", key: "FK → terminals", desc: "Origin terminal" },
+          { name: "destination_terminal_id", type: "uuid", key: "FK → terminals", desc: "Destination terminal" },
+          { name: "base_fare", type: "numeric", key: "—", desc: "Base fare (₱)" }
+        ],
+        fd: "id → organization_id, origin_terminal_id, destination_terminal_id, base_fare"
+      },
+      schedule_rules: {
+        name: "schedule_rules", domain: "Routes & Scheduling", badge: "11 columns",
+        desc: "Weekly recurring trip schedule templates (e.g. Mon/Wed/Fri at 07:00 AM).",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Schedule rule ID" },
+          { name: "route_id", type: "uuid", key: "FK → routes", desc: "Target route" },
+          { name: "departure_time", type: "time", key: "—", desc: "Departure time" },
+          { name: "fare", type: "numeric", key: "—", desc: "Price (₱)" },
+          { name: "capacity", type: "int4", key: "—", desc: "Seat capacity" }
+        ],
+        fd: "id → route_id, departure_time, fare, capacity"
+      },
+      trips: {
+        name: "trips", domain: "Routes & Scheduling", badge: "14 columns",
+        desc: "Active scheduled trip instances available for passenger booking.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Trip ID" },
+          { name: "route_id", type: "uuid", key: "FK → routes", desc: "Route" },
+          { name: "departure_at", type: "timestamptz", key: "—", desc: "Departure timestamp" },
+          { name: "capacity", type: "int4", key: "—", desc: "Capacity" },
+          { name: "seats_sold", type: "int4", key: "—", desc: "Confirmed seats" },
+          { name: "inventory_version", type: "bigint", key: "—", desc: "Concurrency version" }
+        ],
+        fd: "id → route_id, departure_at, capacity, seats_sold, inventory_version"
+      },
+      trip_seats: {
+        name: "trip_seats", domain: "Reservations & Holds", badge: "7 columns",
+        desc: "Individual seat grid status per trip (e.g. '1A', '1B').",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Trip seat ID" },
+          { name: "trip_id", type: "uuid", key: "FK → trips", desc: "Parent trip" },
+          { name: "seat_code", type: "text", key: "—", desc: "Seat code (e.g. 1A)" },
+          { name: "state", type: "text", key: "—", desc: "available | blocked | sold" }
+        ],
+        fd: "id → trip_id, seat_code, state"
+      },
+      seat_holds: {
+        name: "seat_holds", domain: "Reservations & Holds", badge: "9 columns",
+        desc: "Timed 10-minute database holds during checkout to prevent double booking.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Hold ID" },
+          { name: "trip_id", type: "uuid", key: "FK → trips", desc: "Target trip" },
+          { name: "trip_seat_id", type: "uuid", key: "FK → trip_seats", desc: "Locked seat" },
+          { name: "user_id", type: "uuid", key: "FK → profiles", desc: "Passenger" },
+          { name: "expires_at", type: "timestamptz", key: "—", desc: "Expiration timestamp" }
+        ],
+        fd: "id → trip_id, trip_seat_id, user_id, expires_at"
+      },
+      bookings: {
+        name: "bookings", domain: "Reservations & Holds", badge: "16 columns",
+        desc: "Confirmed passenger ticket bookings & financial totals.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Booking ID" },
+          { name: "reference", type: "text", key: "UNIQUE", desc: "Ticket reference (VG-...)" },
+          { name: "user_id", type: "uuid", key: "FK → profiles", desc: "Passenger account" },
+          { name: "trip_id", type: "uuid", key: "FK → trips", desc: "Booked trip" },
+          { name: "total", type: "numeric", key: "—", desc: "Total price paid (₱)" }
+        ],
+        fd: "id → reference, user_id, trip_id, total"
+      },
+      booking_passengers: {
+        name: "booking_passengers", domain: "Reservations & Holds", badge: "8 columns",
+        desc: "Passenger manifest records per reserved seat in a booking.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Manifest ID" },
+          { name: "booking_id", type: "uuid", key: "FK → bookings", desc: "Parent booking" },
+          { name: "full_name", type: "text", key: "—", desc: "Passenger name" },
+          { name: "seat_code", type: "text", key: "—", desc: "Seat code" },
+          { name: "eligibility_type", type: "text", key: "—", desc: "regular | pwd | senior | student" }
+        ],
+        fd: "id → booking_id, full_name, seat_code, eligibility_type"
+      },
+      promotions: {
+        name: "promotions", domain: "Finance & Vouchers", badge: "14 columns",
+        desc: "Vouchers and promo codes for passenger booking checkout discounts.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Promotion ID" },
+          { name: "code", type: "text", key: "—", desc: "Promo code" },
+          { name: "discount_type", type: "text", key: "—", desc: "fixed | percent" },
+          { name: "discount_value", type: "numeric", key: "—", desc: "Discount value" }
+        ],
+        fd: "id → code, discount_type, discount_value"
+      },
+      payment_intents: {
+        name: "payment_intents", domain: "Finance & Vouchers", badge: "11 columns",
+        desc: "Mock payment checkout transaction intents and idempotency logs.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Payment intent ID" },
+          { name: "booking_id", type: "uuid", key: "FK → bookings", desc: "Target booking" },
+          { name: "amount", type: "numeric", key: "—", desc: "Amount (₱)" },
+          { name: "status", type: "text", key: "—", desc: "created | processing | succeeded" }
+        ],
+        fd: "id → booking_id, amount, status"
+      },
+      refunds: {
+        name: "refunds", domain: "Finance & Vouchers", badge: "10 columns",
+        desc: "Passenger refund claims, approvals, and mock refund logs.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Refund ID" },
+          { name: "booking_id", type: "uuid", key: "FK → bookings", desc: "Booking ticket" },
+          { name: "amount", type: "numeric", key: "—", desc: "Refund amount" },
+          { name: "status", type: "text", key: "—", desc: "requested | approved | succeeded" }
+        ],
+        fd: "id → booking_id, amount, status"
+      },
+      support_cases: {
+        name: "support_cases", domain: "Operations & Audit", badge: "15 columns",
+        desc: "Customer helpdesk cases and support tickets.",
+        cols: [
+          { name: "id", type: "uuid", key: "PK", desc: "Support case ID" },
+          { name: "case_number", type: "text", key: "UNIQUE", desc: "Case ticket number" },
+          { name: "subject", type: "text", key: "—", desc: "Subject" },
+          { name: "status", type: "text", key: "—", desc: "new | open | resolved" }
+        ],
+        fd: "id → case_number, subject, status"
+      },
+      audit_events: {
+        name: "audit_events", domain: "Operations & Audit", badge: "10 columns",
+        desc: "Immutable compliance audit ledger capturing all security events.",
+        cols: [
+          { name: "id", type: "bigint", key: "PK", desc: "Autoincrement audit ID" },
+          { name: "actor_id", type: "uuid", key: "FK → profiles", desc: "User" },
+          { name: "action", type: "text", key: "—", desc: "Action code" },
+          { name: "created_at", type: "timestamptz", key: "—", desc: "Audit timestamp" }
+        ],
+        fd: "id → actor_id, action, created_at"
+      }
+    };
+
+    // SQL SCENARIOS
+    const SQL_QUERIES = {
+      search_trips: `-- 1. Search Active Trips (Cubao to Baguio)
+SELECT t.id AS trip_id, r.base_fare, t.departure_at, t.arrival_at,
+       (t.capacity - t.seats_sold) AS available_seats, o.name AS operator
+FROM public.trips t
+JOIN public.routes r ON t.route_id = r.id
+JOIN public.organizations o ON t.organization_id = o.id
+JOIN public.terminals term_orig ON r.origin_terminal_id = term_orig.id
+JOIN public.terminals term_dest ON r.destination_terminal_id = term_dest.id
+WHERE term_orig.city = 'Quezon City' AND term_dest.city = 'Baguio'
+  AND t.status = 'scheduled' AND t.departure_at >= now()
+ORDER BY t.departure_at ASC;`,
+
+      seat_hold: `-- 2. Lock Seat Hold (10-Minute Database Lock)
+INSERT INTO public.seat_holds (hold_group, trip_id, trip_seat_id, user_id, expires_at)
+VALUES (gen_random_uuid(), '<trip_uuid>', '<seat_uuid>', '<user_uuid>', now() + INTERVAL '10 minutes')
+RETURNING id, expires_at;`,
+
+      create_booking: `-- 3. Create Ticket Booking & Passenger Manifest
+INSERT INTO public.bookings (reference, user_id, organization_id, branch_id, trip_id, booking_status, payment_status, total)
+VALUES ('VG-' || upper(substring(md5(random()::text) from 1 for 6)), '<user_uuid>', '<org_uuid>', '<branch_uuid>', '<trip_uuid>', 'confirmed', 'paid', 775.00);
+
+INSERT INTO public.booking_passengers (booking_id, trip_id, full_name, mobile_e164, seat_code)
+VALUES ('<booking_uuid>', '<trip_uuid>', 'Juan Dela Cruz', '+639171234567', '1A');`,
+
+      payment_intent: `-- 4. Process Mock Payment Intent
+INSERT INTO public.payment_intents (booking_id, provider, method, amount, status, idempotency_key)
+VALUES ('<booking_uuid>', 'mock', 'mock_payment', 775.00, 'succeeded', gen_random_uuid()::text);`,
+
+      refund_process: `-- 5. Process Passenger Refund Claim
+UPDATE public.refunds
+SET status = 'approved', approved_by = '<admin_uuid>'
+WHERE id = '<refund_uuid>' AND status = 'requested';`,
+
+      audit_log: `-- 6. Fetch Compliance Audit Log
+SELECT id, actor_id, entity_type, action, metadata, created_at
+FROM public.audit_events
+ORDER BY created_at DESC
+LIMIT 50;`
+    };
+
+    // RENDERING LOGIC
+    const viewButtons = document.querySelectorAll(".bp-tab-btn");
+    const viewSections = document.querySelectorAll(".bp-view-section");
+    const tableItems = document.querySelectorAll(".bp-table-item");
+    const inspectorCard = document.getElementById("inspectorCard");
+    const queryItems = document.querySelectorAll(".bp-query-item");
+    const sqlCodeDisplay = document.getElementById("sqlCodeDisplay");
+
+    // Switch View Tabs
+    viewButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const targetView = btn.dataset.view;
+        viewButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        viewSections.forEach(sec => {
+          sec.classList.toggle("active", sec.id === targetView);
+        });
+      });
+    });
+
+    // Render Table Inspector
+    function renderTableInspector(tableName) {
+      const data = TABLES_DATA[tableName];
+      if (!data) return;
+
+      let colsHtml = data.cols.map(c => {
+        let badge = "";
+        if (c.key.includes("PK")) badge = '<span class="bp-pk-badge">PK</span>';
+        else if (c.key.includes("FK")) badge = `<span class="bp-fk-badge">${c.key}</span>`;
+        else if (c.key.includes("UNIQUE")) badge = '<span class="bp-unique-badge">UNIQUE</span>';
+
+        return `
+          <tr>
+            <td><code>${c.name}</code></td>
+            <td><code>${c.type}</code></td>
+            <td>${badge}</td>
+            <td style="color:var(--bp-text-dim);">${c.desc}</td>
+          </tr>
+        `;
+      }).join("");
+
+      inspectorCard.innerHTML = `
+        <div class="bp-inspector-header">
+          <h2 class="bp-table-title"><span>■</span> ${data.name}</h2>
+          <span class="bp-table-badge">${data.badge}</span>
+        </div>
+        <p style="font-size:0.88rem; color:var(--bp-text-dim);">${data.desc}</p>
+
+        <table class="bp-schema-table">
+          <thead>
+            <tr>
+              <th>Column</th>
+              <th>Type</th>
+              <th>Constraint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${colsHtml}
+          </tbody>
+        </table>
+
+        <div style="background:rgba(243,237,226,0.03); padding:12px; border-radius:8px; border:1px dashed var(--bp-border); font-size:0.8rem;">
+          <strong style="color:var(--bp-gold);">Functional Dependencies:</strong>
+          <code style="font-family:var(--bp-mono); color:var(--bp-gold-light); display:block; margin-top:4px;">${data.fd}</code>
+        </div>
+      `;
+    }
+
+    // Sidebar table click
+    tableItems.forEach(item => {
+      item.addEventListener("click", () => {
+        tableItems.forEach(t => t.classList.remove("active"));
+        item.classList.add("active");
+        renderTableInspector(item.dataset.table);
+      });
+    });
+
+    // SQL Playground switcher
+    queryItems.forEach(item => {
+      item.addEventListener("click", () => {
+        queryItems.forEach(q => q.classList.remove("active"));
+        item.classList.add("active");
+        const queryKey = item.dataset.query;
+        if (SQL_QUERIES[queryKey]) {
+          sqlCodeDisplay.textContent = SQL_QUERIES[queryKey];
+        }
+      });
+    });
+
+    // Init defaults
+    renderTableInspector("profiles");
+    sqlCodeDisplay.textContent = SQL_QUERIES["search_trips"];
+
+  })();
+  </script>
+
+</body>
+</html>
